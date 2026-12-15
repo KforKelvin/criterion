@@ -1,0 +1,26 @@
+# Local Postgres for the pipeline.
+# Credentials come from .env (copy .env.example to .env); nothing secret is committed.
+services:
+  postgres:
+    image: postgres:16
+    container_name: criterion-postgres
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-criterion}
+      POSTGRES_USER: ${PGUSER:-criterion}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
+    ports:
+      - "${PGPORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Runs once, on first start with an empty volume. The pipeline also
+      # applies these files itself (they are idempotent), so schema changes
+      # don't require wiping the volume.
+      - ./sql/schema:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

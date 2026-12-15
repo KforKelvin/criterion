@@ -1,0 +1,19 @@
+# Secrets
+.env
+*.pem
+*.p8
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Pipeline output. The one full run kept for the submission is added with
+# `git add -f` (see README); every other run stays local.
+data/
+
+.DS_Store
