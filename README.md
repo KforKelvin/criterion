@@ -84,6 +84,22 @@ for example `20261215T215541Z_df5680a1`.
 different gas days (AlaTenn the last 3, Tallgrass the saved ones). So one
 `make run` produces two run ids, one per pipeline.
 
+### Sample run in the repo
+
+`data/` is gitignored; one full `make run` is committed with `git add -f`
+for review. It was the second run of the day, so it also shows that a re-run
+changes nothing:
+
+| Pipeline | Raw files | Rejects | Flags | Log |
+| --- | --- | --- | --- | --- |
+| AlaTenn, gas days 12/14–12/16 | `data/raw/20261216T172514Z_69d5c80d/` (26 responses, plus 4 empty cycles not yet posted) | `data/rejects/rejects_20261216T172514Z_69d5c80d.csv` | `data/rejects/flags_20261216T172514Z_69d5c80d.csv` | `data/logs/run_20261216T172514Z_69d5c80d.log` |
+| Tallgrass, gas days 12/12–12/14 | `data/raw/20261216T172534Z_711f7460/` (30 downloads) | `data/rejects/rejects_20261216T172534Z_711f7460.csv` | `data/rejects/flags_20261216T172534Z_711f7460.csv` | `data/logs/run_20261216T172534Z_711f7460.log` |
+
+The AlaTenn reject file holds two real rejects: location 080012 posted a
+scheduled quantity of **−1** for 12/16 (Timely and Evening Delivery).
+Negative quantities are rejected, so those two rows are not in the table.
+The Tallgrass reject file is empty: every row in the 30 downloads passed.
+
 ---
 
 ## Part 1: design
