@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Raw source files and test fixtures must stay byte-for-byte as the site sent
+# them (Tallgrass downloads use CRLF line endings).
+tallgrass_samples/raw/** -text
+tests/fixtures/** -text
+data/** -text

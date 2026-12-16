@@ -6,7 +6,7 @@ syncs to Snowflake and exposes the data to an AI tool.
 
 | Part | Status |
 | --- | --- |
-| 1. Scrape two pipelines into one format | BBT (AlaTenn) done and verified. Tallgrass blocked on site access, see [Tallgrass](#tallgrass) |
+| 1. Scrape two pipelines into one format | Done. AlaTenn is scraped live for the last 3 gas days and verified against the site. Tallgrass blocks automated access, so it loads downloads saved by hand for a **fixed** window, 12/12–12/14, verified against those files. See [Tallgrass](#tallgrass) |
 | 2. Data quality and the AI-written query | Not started |
 | 3. Postgres to Snowflake sync | Not started |
 | 4. AI tool on the data | Not started |
@@ -35,16 +35,30 @@ Run the tests:
 make test
 ```
 
-`make run` scrapes every cycle of the last 3 gas days, for receipts and
-deliveries, for every configured pipeline. Other options:
+`make run` runs both pipelines, every cycle, receipts and deliveries:
+
+| Pipeline | Command | Source | Gas days |
+| --- | --- | --- | --- |
+| BBT (AlaTenn) | `make run-alatenn` | live site | the last 3 |
+| Tallgrass (TIGT) | `make run-tallgrass` | downloads saved in `tallgrass_samples/raw/` | the saved ones: 12/12, 12/13 and 12/14 |
+
+Other options:
 
 ```bash
 uv run flow-pipeline --help
 ```
 
 Useful flags include `--gas-day 2026-12-14` (repeatable), `--days N`,
-`--pipeline bbt_alatenn` and `--dry-run`, which fetches and validates but
-doesn't touch Postgres.
+`--pipeline bbt_alatenn` or `--pipeline tallgrass_tigt`, and `--dry-run`, which
+fetches and validates but doesn't touch Postgres.
+
+To make CSV copies of the Tallgrass downloads, for opening in a spreadsheet:
+
+```bash
+make tallgrass-csv
+```
+
+This isn't part of a run: the pipeline reads the original `.txt` files.
 
 To look at the data:
 
@@ -58,13 +72,33 @@ make psql
 | --- | --- |
 | Loaded rows | `pipeline.flow_raw` |
 | One row per unit of work, with counts and errors | `pipeline.run_log` |
-| Raw response per pipeline, gas day, cycle and direction | `data/raw/<run>/<pipeline>/<gas_day>/<cycle>_<direction>.json` |
+| Raw response per pipeline, gas day, cycle and direction | `data/raw/<run>/<pipeline>/<gas_day>/<cycle>_<direction>.json` (AlaTenn) or `.txt` (Tallgrass) |
 | Rejected rows, with every reason | `data/rejects/rejects_<run>.csv` |
 | Flagged rows (loaded, but worth a look) | `data/rejects/flags_<run>.csv` |
 | Run log file | `data/logs/run_<run>.log` |
 
 `<run>` is the start time in UTC plus the first 8 characters of the run id,
 for example `20261215T215541Z_df5680a1`.
+
+`make run` runs the two pipelines one after the other, because they cover
+different gas days (AlaTenn the last 3, Tallgrass the saved ones). So one
+`make run` produces two run ids, one per pipeline.
+
+### Sample run in the repo
+
+`data/` is gitignored; one full `make run` is committed with `git add -f`
+for review. It was the second run of the day, so it also shows that a re-run
+changes nothing:
+
+| Pipeline | Raw files | Rejects | Flags | Log |
+| --- | --- | --- | --- | --- |
+| AlaTenn, gas days 12/14–12/16 | `data/raw/20261216T172514Z_69d5c80d/` (26 responses, plus 4 empty cycles not yet posted) | `data/rejects/rejects_20261216T172514Z_69d5c80d.csv` | `data/rejects/flags_20261216T172514Z_69d5c80d.csv` | `data/logs/run_20261216T172514Z_69d5c80d.log` |
+| Tallgrass, gas days 12/12–12/14 | `data/raw/20261216T172534Z_711f7460/` (30 downloads) | `data/rejects/rejects_20261216T172534Z_711f7460.csv` | `data/rejects/flags_20261216T172534Z_711f7460.csv` | `data/logs/run_20261216T172534Z_711f7460.log` |
+
+The AlaTenn reject file holds two real rejects: location 080012 posted a
+scheduled quantity of **−1** for 12/16 (Timely and Evening Delivery).
+Negative quantities are rejected, so those two rows are not in the table.
+The Tallgrass reject file is empty: every row in the 30 downloads passed.
 
 ---
 
@@ -164,7 +198,7 @@ tested once.
 | `operating_capacity` | `OprCapQty` | |
 | `scheduled_quantity` | `TotalSchdQty` | |
 | `operationally_available` | `OprAvailCapQty` | Stored as posted, never recomputed |
-| `nomination_id` | `ObjectID` | The site's row id. I checked it stays the same across requests. Not used for dedupe |
+| `nomination_id` | null | Not `ObjectID`. It looked like a stable row id across two requests seconds apart, but a day later the site issues new ones for the same rows, which made every re-run "change" every row. Left null |
 | `metadata_id` | `OpAvailPostingHdrId` | The site's posting batch id |
 | `loc_key` | derived | `<tsp>-<loc>`, unique across pipelines |
 | `source_type_id` | constant `1` | A pipeline posting, as opposed to an estimate |
@@ -269,12 +303,82 @@ the code or the commit history.
 
 ### Tallgrass
 
-Plain HTTP requests to the Tallgrass customer index return a small Incapsula
-bot-check page, not the posting. I haven't built anything to get around bot
-protection, and have asked Criterion how they want it accessed. The design
-needs no change for it: Tallgrass becomes a new `Adapter` subclass plus a
-config entry, and its saved responses become test fixtures like the Quorum
-ones.
+**Access.** Every automated request to `pipeline.tallgrassenergylp.com` is
+blocked by Incapsula bot protection. Plain HTTP gets a bot-check page (even
+for `robots.txt`), and an embedded browser gets "Request unsuccessful". I
+didn't build anything to get around it: that would mean defeating the site
+owner's protection. I've asked Criterion how they want it accessed.
+
+**What runs instead.** In a normal browser, a person saves the Point Capacity
+page's **Download** output for each gas day, cycle and direction into
+`tallgrass_samples/raw/`, named `<gas day>_<cycle>_<direction>.txt`. The
+Tallgrass adapter (`adapters/tallgrass.py`) reads those files where the AlaTenn
+adapter calls the website. Everything after that is the shared pipeline,
+unchanged: raw copy, normalizing, validation, loading, `run_log`. That's the
+"easy to add a pipeline" design working: one adapter file and one config
+entry. If Tallgrass grants an approved way in, only `fetch()` changes, because
+`parse()` already reads exactly what the Download button returns.
+
+A gas day, cycle and direction with no saved file fails loudly ("no saved
+download at …"), and is never treated as "not posted yet".
+
+**Limits of this approach**, stated plainly:
+
+- **Fixed window.** Tallgrass covers only the saved gas days, 12/12 to 12/14,
+  not a rolling "last 3 gas days". Every new day has to be saved by hand
+  first. That is the price of not getting past the bot protection.
+- **Fixtures are downloads, not HTML.** The exercise asks for saved HTML
+  responses. For Tallgrass the Download output is the closest thing to a raw
+  response we can get, and it's what the adapter parses, so that's what the
+  tests use.
+- **The saved files are found relative to the source folder**
+  (`pipelines.py`, `PROJECT_DIR`). That's right for running from this
+  repository. A packaged install would need the folder set in config.
+
+**The saved set.** 12/12 to 12/14, all 5 cycles, both directions: 30 files.
+Before loading, I checked every file's contents against its name:
+
+- One download was a duplicate. The file saved as 12/12 Evening Delivery was
+  a byte-for-byte copy of 12/13 Evening, with the same gas day and post time.
+  It was re-downloaded. The page has to be **retrieved** for a new date
+  before **Download**, or it downloads the previous selection.
+- Several consecutive cycles post identical numbers, for example 12/13
+  Evening and Intra-Day 1. These are **not** duplicates: each has its own
+  cycle and post time. The pipeline re-posts unchanged values, and all of
+  them are kept.
+
+**What the download looks like**, and what that meant for the adapter:
+
+| Finding | Handling |
+| --- | --- |
+| Tab-separated text, Windows line endings | Parsed as TSV. `flow-tallgrass-csv` converts copies to CSV for people |
+| **`SCHD_QTY` is not the scheduled quantity.** It's mostly 0. Only `OP_CAP_QTY − NET_SCHD_QTY = OPER_AVAIL_CAP_QTY` holds, on every row (`SCHD_QTY` breaks it on 228 of 319 rows) | `scheduled_quantity` ← `NET_SCHD_QTY`. `SCHD_QTY` is kept in the reject/flag record for reference. A test fails if this is switched back |
+| No direction column. Direction is the page's radio button | Taken from the request and file name. 15 locations appear in both directions, so direction stays part of the key |
+| Cycles spelled "Intra-Day 1" | The shared cycle mapping ignores hyphens, so it matches Quorum's "Intraday 1" |
+| Gas day as `12/12/2026 12:00:00 AM`, post date and time in two columns | Parsed by the shared normalizer |
+| Location IDs with letters (`25078V`) | Kept as text |
+
+**Tallgrass column mapping** (only where it differs from AlaTenn):
+
+| `flow_raw` column | From | Notes |
+| --- | --- | --- |
+| `tsp`, `tsp_name` | `TSP_DUNS_NO`, `TSP_NM` | 828257431 |
+| `tsp_short` | config: `TIG` | My choice; TIGT doesn't fit 3 characters |
+| `design_capacity` | `CAP_QTY` | Shown as "Design Capacity" on the page |
+| `operating_capacity` | `OP_CAP_QTY` | |
+| `scheduled_quantity` | `NET_SCHD_QTY` | See above |
+| `operationally_available` | `OPER_AVAIL_CAP_QTY` | |
+| `unsubscribed_capacity` | `UNSUB_QTY` | AlaTenn doesn't publish this |
+| `loc_segment` | `LOC_GRP_ID` | Shown as "Loc Segment" on the page |
+| `bidirectional` | `BI_DI` | `Y`/`N` |
+| `post_date`, `post_time` | `POST_DT`, `POST_TM` | |
+| `loc_qti` | from direction | `RPQ`/`DPQ`, the page's radio button labels |
+| `it_desc` | `IT_IND` | `Y`/`N` as posted (AlaTenn posts `Yes`/`No`) |
+| `eff_gas_day_time`, `end_eff_gas_day`, `meas_basis_desc` | null | Not in the download |
+
+**Flags.** 68 locations post operating capacity above design capacity, often
+by 1–2% (35,000 vs 34,440). That's 204 flagged rows per cycle. They are
+real postings, so they're loaded and listed in the flags file.
 
 ---
 
@@ -293,22 +397,33 @@ three separate ways.
      location name or post date
 2. **Re-run.** Running the pipeline twice gave 910 inserted, then 0 inserted
    and 910 unchanged. The row count stayed at 910.
-3. **Testing the tests.** I broke the code on purpose to make sure the tests
+3. **Tallgrass against its files.** Loading the 30 saved files gave 4,785
+   rows. I compared them with the files, read with plain CSV parsing that
+   doesn't use the adapter: 4,785 vs 4,785, 0 missing, 0 extra, 0 mismatches
+   in design, operating, scheduled, available and unsubscribed capacity,
+   location name, or post date and time. A re-run loaded 0 and left 4,785
+   unchanged.
+4. **Testing the tests.** I broke the code on purpose to make sure the tests
    would notice:
    - Inverting the change check in the upsert made 4 tests fail.
    - Removing the check for duplicates within one response made **no** test
      fail. I added `test_duplicate_row_in_one_response_is_rejected_not_loaded_twice`,
      which now catches it.
+   - Mapping Tallgrass scheduled quantity to `SCHD_QTY` made
+     `test_scheduled_quantity_is_the_net_scheduled_column` fail.
 
 ### Tests
 
-There are 52 tests. All run against real responses saved from the site in
-`tests/fixtures/quorum/`, so they never touch the live site.
+There are 68 tests. All run against real responses saved from the sites in
+`tests/fixtures/quorum/` and `tests/fixtures/tallgrass/`, so they never touch
+the live sites.
 
 | File | Covers |
 | --- | --- |
 | `test_quorum_adapter.py` | parsing real responses, cycle code mapping, request parameters, paging, and layout changes (renamed field, error envelope, row count not matching the total, HTML instead of JSON) |
 | `test_normalize_validate.py` | the full column mapping of a real row, type conversion, every reject rule, every flag rule |
+| `test_tallgrass_adapter.py` | parsing real downloads (known values for one location), `NET_SCHD_QTY` as scheduled quantity, direction from the request, a missing saved file, a renamed column, a row with more cells than the header, an HTML page saved by mistake, the full `flow_raw` mapping, "Intra-Day" spelling, and a full run into the database twice |
+| `test_tallgrass_to_csv.py` | the CSV keeps every cell (including names with commas), a whole folder converts, and a file that isn't a download, or has a row with extra cells, is refused |
 | `test_gasday.py` | the 9 a.m. Central gas day boundary |
 | `test_load_and_run.py` | the database tests: no duplicates on re-run, update-in-place when a value changes, a full run end to end, bad rows going to the reject file while good rows still load, one failing unit not stopping the run, failures recorded in `run_log` (with the raw file, and for a pipeline that is down), and one log file per run |
 
@@ -405,3 +520,24 @@ or corrected it:
   described above.
 - **Checking against the source.** The data was compared value by value with
   the site through a separate path, not just by checking that the load ran.
+- **Not working around bot protection.** When Tallgrass blocked every
+  automated request, the AI stopped rather than build something to get past
+  it. We switched to downloads saved by hand.
+- **Checking downloads by their contents.** The AI read the gas day and cycle
+  inside each saved file instead of trusting file names. That caught a
+  download saved under the wrong day. When I asked about duplicates across
+  files, it compared the numbers too, and showed that identical cycles were
+  genuine re-postings, not copies.
+- **The column name that lies.** The AI checked which scheduled column made
+  the numbers add up before mapping it. `NET_SCHD_QTY` does on every row;
+  `SCHD_QTY`, the obvious name, doesn't on 228 of 319.
+- **A wrong assumption, caught by a re-run a day later.** The AI mapped
+  Quorum's `ObjectID` to `nomination_id` after checking it was stable across
+  two requests seconds apart. Re-running the next day updated every 12/14 row
+  even though no value had changed. Comparing yesterday's and today's raw
+  files showed only `ObjectID` differed. It's no longer stored, and a test
+  covers it. Left in, every row would have re-synced to Snowflake every day.
+- **Two AI mistakes in one conversion script.** A too-greedy file-name pattern
+  made the first TXT→CSV conversion write nothing. Its "every file matches"
+  check still passed, because it compared zero files. Both were caught; the
+  check now requires the expected file count.

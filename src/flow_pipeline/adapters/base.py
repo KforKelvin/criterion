@@ -41,7 +41,14 @@ class PipelineConfig:
 class Adapter(ABC):
     def __init__(self, config: PipelineConfig, session: requests.Session | None = None):
         self.config = config
-        self.session = session or make_session()
+        self._session = session
+
+    @property
+    def session(self) -> requests.Session:
+        """HTTP session, created on first use (file-based adapters never need one)."""
+        if self._session is None:
+            self._session = make_session()
+        return self._session
 
     @abstractmethod
     def cycles(self) -> list[str]:

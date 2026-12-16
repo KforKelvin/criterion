@@ -163,3 +163,12 @@ def test_available_that_does_not_add_up_is_flagged():
 
 def test_clean_row_has_no_flags():
     assert check(corinth()).flags == []
+
+
+def test_quorum_object_id_is_not_used_as_nomination_id():
+    # Quorum's ObjectID looked stable across two requests seconds apart, but a
+    # day later the site returns new ObjectIDs for the same rows. Storing it
+    # made every re-run "change" every row.
+    record = corinth()  # parsed from a real response that has an ObjectID
+    assert record.source_row_id is None
+    assert norm(record).row["nomination_id"] is None

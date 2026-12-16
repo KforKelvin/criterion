@@ -205,7 +205,9 @@ def _to_record(row: dict) -> SourceRecord:
         effective_start=row["EffDate"],
         effective_end=row["EffDateTo"],
         posted_at=row["PostDate"],
-        source_row_id=row.get("ObjectID"),
+        # Not ObjectID: it looks like a row id, but the site issues new ones for
+        # the same rows from day to day, so it would make every re-run a change.
+        source_row_id=None,
         source_posting_id=row.get("OpAvailPostingHdrId"),
         design_capacity=row["DesignCapQty"],
         operating_capacity=row["OprCapQty"],

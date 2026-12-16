@@ -1,0 +1,39 @@
+2026-12-16 11:25:34,666 INFO flow_pipeline run start run_id=711f7460-be75-40a4-8c03-e5c92f3d2275 pipelines=tallgrass_tigt gas_days=2026-12-12,2026-12-13,2026-12-14 dry_run=False
+2026-12-16 11:25:34,693 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Timely' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,711 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Timely' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,719 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Evening' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,732 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Evening' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,738 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Intraday 1' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,750 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Intraday 1' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,755 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Intraday 2' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,767 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Intraday 2' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,773 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Intraday 3' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,784 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-12 cycle='Intraday 3' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,790 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Timely' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,802 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Timely' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,808 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Evening' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,820 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Evening' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,826 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Intraday 1' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,837 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Intraday 1' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,842 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Intraday 2' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,854 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Intraday 2' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,859 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Intraday 3' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,870 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-13 cycle='Intraday 3' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,875 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Timely' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,886 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Timely' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,891 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Evening' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,902 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Evening' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,907 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Intraday 1' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,918 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Intraday 1' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,923 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Intraday 2' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,934 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Intraday 2' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,939 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Intraday 3' direction=receipt status=ok fetched=73 inserted=0 updated=0 unchanged=73 rejected=0 flagged=57
+2026-12-16 11:25:34,951 INFO flow_pipeline unit pipeline=tallgrass_tigt gas_day=2026-12-14 cycle='Intraday 3' direction=delivery status=ok fetched=246 inserted=0 updated=0 unchanged=246 rejected=0 flagged=11
+2026-12-16 11:25:34,951 INFO flow_pipeline summary by pipeline and cycle:
+2026-12-16 11:25:34,951 INFO flow_pipeline pipeline       cycle       units  ok empty failed fetched loaded unchanged rejected flagged
+2026-12-16 11:25:34,951 INFO flow_pipeline tallgrass_tigt Evening         6   6     0      0     957      0       957        0     204
+2026-12-16 11:25:34,951 INFO flow_pipeline tallgrass_tigt Intraday 1      6   6     0      0     957      0       957        0     204
+2026-12-16 11:25:34,951 INFO flow_pipeline tallgrass_tigt Intraday 2      6   6     0      0     957      0       957        0     204
+2026-12-16 11:25:34,951 INFO flow_pipeline tallgrass_tigt Intraday 3      6   6     0      0     957      0       957        0     204
+2026-12-16 11:25:34,951 INFO flow_pipeline tallgrass_tigt Timely          6   6     0      0     957      0       957        0     204
+2026-12-16 11:25:34,951 INFO flow_pipeline run end run_id=711f7460-be75-40a4-8c03-e5c92f3d2275 failed_units=0 rejects_file=/Users/kai/Desktop/criterion/data/rejects/rejects_20261216T172534Z_711f7460.csv flags_file=/Users/kai/Desktop/criterion/data/rejects/flags_20261216T172534Z_711f7460.csv raw_dir=/Users/kai/Desktop/criterion/data/raw/20261216T172534Z_711f7460

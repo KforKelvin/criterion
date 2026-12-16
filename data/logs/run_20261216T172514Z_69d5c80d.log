@@ -1,0 +1,39 @@
+2026-12-16 11:25:14,387 INFO flow_pipeline run start run_id=69d5c80d-b010-411e-b57d-6bf35cf10ab7 pipelines=bbt_alatenn gas_days=2026-12-14,2026-12-15,2026-12-16 dry_run=False
+2026-12-16 11:25:15,650 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Timely' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:16,453 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Timely' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=7
+2026-12-16 11:25:17,030 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Evening' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:17,622 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Evening' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=7
+2026-12-16 11:25:18,222 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Intraday 1' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:18,956 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Intraday 1' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=7
+2026-12-16 11:25:19,631 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Intraday 2' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:20,280 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Intraday 2' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=7
+2026-12-16 11:25:20,917 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Intraday 3' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:21,518 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-14 cycle='Intraday 3' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=7
+2026-12-16 11:25:22,128 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Timely' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:22,712 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Timely' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=6
+2026-12-16 11:25:23,290 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Evening' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:23,874 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Evening' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=6
+2026-12-16 11:25:24,446 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Intraday 1' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:25,042 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Intraday 1' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=6
+2026-12-16 11:25:25,619 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Intraday 2' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:26,198 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Intraday 2' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=6
+2026-12-16 11:25:26,787 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Intraday 3' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:27,367 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-15 cycle='Intraday 3' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=62 rejected=0 flagged=6
+2026-12-16 11:25:27,985 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Timely' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:28,569 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Timely' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=61 rejected=1 flagged=6
+2026-12-16 11:25:29,147 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Evening' direction=receipt status=ok fetched=8 inserted=0 updated=0 unchanged=8 rejected=0 flagged=0
+2026-12-16 11:25:29,777 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Evening' direction=delivery status=ok fetched=62 inserted=0 updated=0 unchanged=61 rejected=1 flagged=6
+2026-12-16 11:25:30,504 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Intraday 1' direction=receipt status=no_data fetched=0 inserted=0 updated=0 unchanged=0 rejected=0 flagged=0
+2026-12-16 11:25:31,055 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Intraday 1' direction=delivery status=no_data fetched=0 inserted=0 updated=0 unchanged=0 rejected=0 flagged=0
+2026-12-16 11:25:31,613 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Intraday 2' direction=receipt status=no_data fetched=0 inserted=0 updated=0 unchanged=0 rejected=0 flagged=0
+2026-12-16 11:25:32,173 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Intraday 2' direction=delivery status=no_data fetched=0 inserted=0 updated=0 unchanged=0 rejected=0 flagged=0
+2026-12-16 11:25:32,757 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Intraday 3' direction=receipt status=no_data fetched=0 inserted=0 updated=0 unchanged=0 rejected=0 flagged=0
+2026-12-16 11:25:33,316 INFO flow_pipeline unit pipeline=bbt_alatenn gas_day=2026-12-16 cycle='Intraday 3' direction=delivery status=no_data fetched=0 inserted=0 updated=0 unchanged=0 rejected=0 flagged=0
+2026-12-16 11:25:33,819 INFO flow_pipeline summary by pipeline and cycle:
+2026-12-16 11:25:33,819 INFO flow_pipeline pipeline       cycle       units  ok empty failed fetched loaded unchanged rejected flagged
+2026-12-16 11:25:33,819 INFO flow_pipeline bbt_alatenn    Evening         6   6     0      0     210      0       209        1      19
+2026-12-16 11:25:33,819 INFO flow_pipeline bbt_alatenn    Intraday 1      6   4     2      0     140      0       140        0      13
+2026-12-16 11:25:33,819 INFO flow_pipeline bbt_alatenn    Intraday 2      6   4     2      0     140      0       140        0      13
+2026-12-16 11:25:33,819 INFO flow_pipeline bbt_alatenn    Intraday 3      6   4     2      0     140      0       140        0      13
+2026-12-16 11:25:33,820 INFO flow_pipeline bbt_alatenn    Timely          6   6     0      0     210      0       209        1      19
+2026-12-16 11:25:33,820 INFO flow_pipeline run end run_id=69d5c80d-b010-411e-b57d-6bf35cf10ab7 failed_units=0 rejects_file=/Users/kai/Desktop/criterion/data/rejects/rejects_20261216T172514Z_69d5c80d.csv flags_file=/Users/kai/Desktop/criterion/data/rejects/flags_20261216T172514Z_69d5c80d.csv raw_dir=/Users/kai/Desktop/criterion/data/raw/20261216T172514Z_69d5c80d

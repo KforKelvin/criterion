@@ -1,5 +1,9 @@
 # One command runs the whole pipeline: `make run` (starts Postgres if needed).
-.PHONY: up down run test test-unit psql
+.PHONY: up down run run-alatenn run-tallgrass tallgrass-csv test test-unit psql
+
+# Tallgrass blocks automated access, so it runs from downloads saved in
+# tallgrass_samples/raw. These are the gas days that were saved.
+TALLGRASS_DAYS ?= 2026-12-12 2026-12-13 2026-12-14
 
 up:
 	docker compose up -d --wait
@@ -7,8 +11,24 @@ up:
 down:
 	docker compose down
 
+# Runs both pipelines; exits non-zero if either has a failed unit.
 run: up
-	uv run flow-pipeline
+	@status=0; \
+	$(MAKE) --no-print-directory run-alatenn || status=1; \
+	$(MAKE) --no-print-directory run-tallgrass || status=1; \
+	exit $$status
+
+# AlaTenn: live, last 3 gas days.
+run-alatenn: up
+	uv run flow-pipeline --pipeline bbt_alatenn
+
+# Tallgrass: from saved downloads, for the saved gas days.
+run-tallgrass: up
+	uv run flow-pipeline --pipeline tallgrass_tigt --request-delay 0 $(foreach d,$(TALLGRASS_DAYS),--gas-day $(d))
+
+# Not part of a run: CSV copies of the Tallgrass downloads, for viewing.
+tallgrass-csv:
+	uv run flow-tallgrass-csv tallgrass_samples/raw tallgrass_samples/csv
 
 test: up
 	uv run pytest -v
