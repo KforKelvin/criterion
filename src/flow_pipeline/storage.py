@@ -12,7 +12,11 @@ from typing import Any
 from .records import RawResponse
 
 
-def _slug(text: str) -> str:
+def slug(text: str) -> str:
+    """File-name form of a cycle name: "Intraday 1" -> "intraday_1".
+
+    Used for raw file names and for finding saved downloads, so both agree.
+    """
     return "_".join(text.lower().split())
 
 
@@ -24,7 +28,7 @@ def raw_path(run_dir: str, raw: RawResponse) -> str:
         run_dir,
         req.pipeline,
         req.gas_day.isoformat(),
-        f"{_slug(req.cycle)}_{req.direction.value}.{raw.extension}",
+        f"{slug(req.cycle)}_{req.direction.value}.{raw.extension}",
     )
 
 

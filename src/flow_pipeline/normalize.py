@@ -109,7 +109,7 @@ def normalize(
         "loc": loc,
         "loc_prop": None,
         "loc_name": _to_text(record.loc_name),
-        "loc_segment": None,
+        "loc_segment": _to_text(record.loc_segment),
         "loc_zone": _to_text(record.loc_zone),
         "flow_id": flow_id,
         "flow_short": flow_short,
@@ -128,7 +128,7 @@ def normalize(
         "storage_quantity": None,
         "storage_pct_full": None,
         "design_description": None,
-        "bidirectional": None,
+        "bidirectional": _to_text(record.bidirectional),
         "source_type_id": SOURCE_TYPE_PIPELINE_POSTING,
         "scrape_date": scraped_at.replace(tzinfo=None),  # column is timestamp (UTC)
         "loc_key": f"{tsp}-{loc}" if loc else None,

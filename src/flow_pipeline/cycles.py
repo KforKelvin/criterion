@@ -48,5 +48,6 @@ def resolve(text: object) -> Cycle | None:
     """Map a site's cycle text to a canonical cycle, or None if unknown."""
     if not isinstance(text, str):
         return None
-    key = _ALIASES.get(" ".join(text.lower().split()))
+    # "Intra-Day 1" (Tallgrass) and "Intraday 1" (Quorum) are the same cycle.
+    key = _ALIASES.get(" ".join(text.lower().replace("-", "").split()))
     return _BY_NAME.get(key) if key else None

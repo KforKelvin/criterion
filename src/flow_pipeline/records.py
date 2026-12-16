@@ -59,6 +59,8 @@ class SourceRecord:
     # Descriptive
     loc_name: Any = None
     loc_zone: Any = None
+    loc_segment: Any = None
+    bidirectional: Any = None
     loc_purpose: Any = None
     loc_qti: Any = None
     loc_qti_desc: Any = None

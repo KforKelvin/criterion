@@ -14,6 +14,7 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 flow-pipeline = "flow_pipeline.run:main"
+flow-tallgrass-csv = "flow_pipeline.tools.tallgrass_to_csv:main"
 
 [build-system]
 requires = ["hatchling"]
