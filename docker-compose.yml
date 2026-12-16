@@ -7,7 +7,10 @@ services:
     environment:
       POSTGRES_DB: ${PGDATABASE:-criterion}
       POSTGRES_USER: ${PGUSER:-criterion}
-      POSTGRES_PASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
+      # Required: compose stops with an error if PGPASSWORD isn't set in .env.
+      # (Bare `:?` on purpose: a message here was read by secret scanners as a
+      # hardcoded password.)
+      POSTGRES_PASSWORD: ${PGPASSWORD:?}
     ports:
       - "${PGPORT:-5432}:5432"
     volumes:
