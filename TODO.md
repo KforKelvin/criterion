@@ -13,3 +13,12 @@
 - [ ] Before submitting, do a fresh full `make run` and commit its raw files,
   rejects and flags again (`git add -f data/...`). The sample run was
   deleted for testing on `Dev`.
+
+
+## Part 2
+
+- [ ] Pending on Chase's .sql attachment
+
+
+## Part 3
+- [ ]
