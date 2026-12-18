@@ -7,7 +7,7 @@ syncs to Snowflake and exposes the data to an AI tool.
 | Part | Status |
 | --- | --- |
 | 1. Scrape two pipelines into one format | Done. AlaTenn is scraped live for the last 3 gas days and verified against the site. Tallgrass blocks automated access, so it loads downloads saved by hand for a **fixed** window, 12/12–12/14, verified against those files. See [Tallgrass](#tallgrass) |
-| 2. Data quality and the AI-written query | Not started |
+| 2. Data quality and the AI-written query | In progress. Latest-value query and quality checks done and run on the sample; the AI query review is next. See [Part 2](#part-2-data-quality-on-the-sample) |
 | 3. Postgres to Snowflake sync | Done. Incremental export by `load_date`, internal stage + `COPY INTO` staging, a stored procedure that dedupes and merges, and a reconciliation check. Tested live, including a crash partway through. See [Part 3](#part-3-keep-snowflake-in-sync) |
 | 4. AI tool on the data | Not started |
 
@@ -548,6 +548,121 @@ wrong or missing content. Each needs its own check.
    shows today, the saved raw files are the fallback. A command to re-parse
    them is not built yet, but the adapter's `parse()` takes saved bytes, so it
    is a small addition.
+
+---
+
+## Part 2: Data quality on the sample
+
+The sample (`sql/part2/sample_flow_records.sql`, 15 rows of Blue Lake Gas
+Storage for gas days 2022-12-27 and 12-28) loads into its own database,
+`criterion_part2`, so it never mixes with the scraped data. That database has
+the same `flow_raw` table but **no unique natural-key index**, so duplicates
+can load and the checks can find them.
+
+```bash
+make part2-load
+```
+
+```bash
+make psql-part2
+```
+
+Then, inside psql:
+
+```
+\i sql/part2/01_latest_value.sql
+\i sql/part2/02_quality_checks.sql
+```
+
+### What the sample looks like
+
+Profiling it first changed how both queries are written:
+
+- **Direction isn't in `flow_id`.** Every row has `flow_id = 3`, `flow_short
+  = 'BD'` (a bidirectional location). Receipt vs delivery is in `loc_qti`
+  (`RPQ` / `DPQ`); `loc_purp_desc` ("Receipt Location" / "Delivery
+  Location") and the direction digit in `nomination_id` agree on all 15 rows.
+  Anything that groups by `flow_id`, or by location alone, merges the two
+  directions.
+- **Cycle ids follow the posting order:** 1 TIM, 2 EVE, 3 ID1, 4 ID2, 5 ID3,
+  and 0 is the Criterion Estimate. `cycle_id`, `cycle_num` and `cycle_desc`
+  agree on every row.
+- **The estimate was loaded after a real cycle.** The 12/28 estimate has
+  `load_date` 12/27 20:53, later than 12/28 Timely (18:10). "Latest" by load
+  time would wrongly pick the estimate.
+
+### Task 1: latest value (`sql/part2/01_latest_value.sql`)
+
+One row per pipeline, location, direction and gas day, chosen by
+`ROW_NUMBER()` in this order: any pipeline cycle before an estimate, then the
+latest cycle, then the latest post and load time (and `flow_uuid`, so ties
+are deterministic).
+
+| Gas day | Direction | Picked | Scheduled | Available |
+| --- | --- | --- | --- | --- |
+| 2022-12-27 | Delivery | ID3 | 520,417 | 479,583 |
+| 2022-12-27 | Receipt | ID3 | 0 | 1,000,000 |
+| 2022-12-28 | Delivery | ID1 | 312,328 | 687,672 |
+| 2022-12-28 | Receipt | ID1 | 0 | 1,000,000 |
+
+The 12/28 estimate isn't used, because Timely, Evening and ID1 were posted
+that day. The estimate rule was checked with temporary rows in a rolled-back
+transaction: a day with only an estimate returns the estimate, and a day
+with Timely plus a later-loaded estimate returns Timely.
+
+### Task 2: quality checks (`sql/part2/02_quality_checks.sql`)
+
+The file lists every finding (check, severity, where, detail) and then a
+summary with a count per check, including checks that found nothing. It only
+reads the table.
+
+| Check | What it flags |
+| --- | --- |
+| `oa_not_oc_minus_sq` | `operationally_available` ≠ `operating_capacity − scheduled_quantity` (beyond 0.5 of float noise) |
+| `sq_greater_than_oc` | `scheduled_quantity` > `operating_capacity` |
+| `duplicate_nomination_id` | every row whose `nomination_id` appears more than once |
+| `duplicate_posting` | two rows for the same pipeline, location, direction, gas day and cycle, even with different nomination ids |
+| `missing_key_value` | an empty pipeline, location, gas day, cycle, direction, nomination id or quantity, naming each missing column |
+| `missing_cap_type_desc` | how many rows have no `cap_type_desc` (part of our loader's natural key) |
+| `missing_cycle` | a location/direction/gas day without one of the five cycles. **Error** if a later cycle was posted that day (it was skipped or lost); **warning** if none was (probably not posted yet when the data was taken) |
+| `missing_direction` | a location that posts both directions has none for one of them on a gas day |
+| `missing_gas_day` | a whole gas day missing between a location's first and last day |
+
+### What the checks found
+
+| Check | Result |
+| --- | --- |
+| `operationally_available` ≠ OC − SQ | **none**: all 15 rows add up exactly |
+| scheduled > operating capacity | **none** |
+| duplicate `nomination_id` | **none**: 15 rows, 15 distinct ids |
+| duplicate postings | **none** |
+| missing key values | **none** |
+| `cap_type_desc` | **empty on all 15 rows** (warning) |
+| missing cycles | **3 errors, 4 warnings** (below) |
+| missing directions / gas days | **none** |
+
+The missing cycles:
+
+- **12/27 has no Timely cycle in either direction** (error). ID1–ID3 were
+  posted that day, so Timely was skipped by the pipeline or lost by the
+  scraper.
+- **12/27 Evening has a receipt row but no delivery row** (error). Receipt is
+  there, so the cycle was posted; the delivery row is missing.
+- **12/28 ID2 and ID3 are missing in both directions** (warnings). The last
+  row was loaded at 11:35 on 12/28, before ID2 normally posts, so these most
+  likely weren't posted yet.
+
+What it means for a customer: the latest-value query still gives the right
+answer for both days, because the cycles it picks (12/27 ID3, 12/28 ID1)
+exist. A query asking for 12/27 Timely or 12/27 Evening delivery, though,
+gets nothing, and should say "not posted" rather than show zero.
+
+Three checks finding nothing on the sample isn't evidence that they work, so
+each one was proven with planted rows in a transaction that was rolled back:
+an OA off by 1,000, a schedule over capacity, an exact copy of a row (caught
+by both duplicate checks), a row with no direction and no OA, and a second
+location with a missing direction and a missing gas day. Each check fired on
+exactly its planted row, and the sample was back to 15 rows afterwards.
 
 ---
 
