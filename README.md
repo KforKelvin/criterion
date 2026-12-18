@@ -263,6 +263,46 @@ loudly, instead of each row being rejected as "missing" (see
 - **NULL keys still collide.** The unique index uses `NULLS NOT DISTINCT`, so
   a NULL key column can't sneak in a duplicate even if validation missed it.
 
+#### A later cycle that repeats the same numbers is not a duplicate
+
+The exercise defines duplicates as *"running the pipeline twice must not
+create duplicate rows"*: the same posting loaded twice. The unique index
+above rules that out.
+
+A different case looks like duplication: a pipeline re-posts the same numbers
+in a later cycle. Each cycle is still kept as its own row, because a cycle is
+the pipeline's answer to "what is scheduled **as of now**?", and "unchanged"
+is an answer too.
+
+Example: Tallgrass 12/12 Delivery, Evening vs Intra-Day 1
+(`tallgrass_samples/raw/2026-12-12_evening_delivery.txt` and
+`..._intraday_1_delivery.txt`). Both files have the same 246 locations.
+
+| Location | Column | Evening | Intra-Day 1 |
+| --- | --- | --- | --- |
+| 12001 (first row) | cycle / posted | 2 Evening, 12/11 21:10:27 | 3 Intra-Day 1, 12/12 13:16:18 |
+| | scheduled (`NET_SCHD_QTY`) | 5213 | 5213 |
+| | available (`OPER_AVAIL_CAP_QTY`) | 7787 | 7787 |
+| 44619 (line 167) | scheduled | **24908** | **25112** |
+| | available | **61692** | **61488** |
+
+245 locations repeat every quantity; only the cycle and post time differ.
+Location 44619 was re-scheduled overnight. So `flow_raw` holds two rows for
+location 12001 on 12/12 Delivery, one per cycle, each loaded once.
+
+Why keep the repeats:
+
+- Dropping Intra-Day 1 because it "looks the same" would lose the 44619
+  change.
+- If unchanged rows were skipped, a missing row would mean either "unchanged"
+  or "never fetched", and the table couldn't tell which.
+- The exercise asks to *"pull every cycle"*.
+
+For readers who only want what changed, the plan is a SQL view over
+`flow_raw` that keeps a row only when its quantities differ from the previous
+cycle for the same location, gas day and direction. For this pair it would
+show one Intra-Day 1 row (44619). Not built yet; tracked in [TODO.md](TODO.md).
+
 ### Failures and logging
 
 - **Retries.** HTTP calls retry up to 4 times with exponential backoff on
