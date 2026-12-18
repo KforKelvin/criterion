@@ -7,6 +7,7 @@ dependencies = [
     "requests>=2.32",
     "psycopg[binary]>=3.2",
     "python-dotenv>=1.0",
+    "snowflake-connector-python>=5.4.0",
 ]
 
 [dependency-groups]
@@ -15,6 +16,8 @@ dev = ["pytest>=8"]
 [project.scripts]
 flow-pipeline = "flow_pipeline.run:main"
 flow-tallgrass-csv = "flow_pipeline.tools.tallgrass_to_csv:main"
+flow-sync = "flow_pipeline.sync.run:main"
+flow-reconcile = "flow_pipeline.sync.reconcile:main"
 
 [build-system]
 requires = ["hatchling"]

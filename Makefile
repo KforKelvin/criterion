@@ -30,6 +30,14 @@ run-tallgrass: up
 tallgrass-csv:
 	uv run flow-tallgrass-csv tallgrass_samples/raw tallgrass_samples/csv
 
+# Part 3: push new/changed flow_raw rows to Snowflake, then compare both sides.
+# Needs the SNOWFLAKE_* settings in .env.
+sync: up
+	uv run flow-sync
+
+reconcile: up
+	uv run flow-reconcile
+
 test: up
 	uv run pytest -v
 

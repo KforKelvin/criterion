@@ -8,7 +8,7 @@ syncs to Snowflake and exposes the data to an AI tool.
 | --- | --- |
 | 1. Scrape two pipelines into one format | Done. AlaTenn is scraped live for the last 3 gas days and verified against the site. Tallgrass blocks automated access, so it loads downloads saved by hand for a **fixed** window, 12/12–12/14, verified against those files. See [Tallgrass](#tallgrass) |
 | 2. Data quality and the AI-written query | Not started |
-| 3. Postgres to Snowflake sync | Not started |
+| 3. Postgres to Snowflake sync | Done. Incremental export by `load_date`, internal stage + `COPY INTO` staging, a stored procedure that dedupes and merges, and a reconciliation check. Tested live, including a crash partway through. See [Part 3](#part-3-keep-snowflake-in-sync) |
 | 4. AI tool on the data | Not started |
 
 ---
@@ -64,6 +64,17 @@ To look at the data:
 
 ```bash
 make psql
+```
+
+To sync to Snowflake (Part 3), fill in the `SNOWFLAKE_*` settings in `.env`
+(see `.env.example`), then:
+
+```bash
+make sync
+```
+
+```bash
+make reconcile
 ```
 
 ### What a run produces
@@ -540,6 +551,151 @@ wrong or missing content. Each needs its own check.
 
 ---
 
+## Part 3: Keep Snowflake in sync
+
+```
+Postgres flow_raw ──export──► data/sync/<id>/flow_raw.csv.gz ──PUT──► @FLOW_STAGE/<id>/
+                                                                          │ COPY INTO
+                                                                          ▼
+                   FLOW_RAW (production) ◄──CALL MERGE_FLOW_RAW()── FLOW_RAW_STAGING
+```
+
+| Piece | Where |
+| --- | --- |
+| Export, PUT, COPY, merge call | `src/flow_pipeline/sync/` (`make sync`, `flow-sync`) |
+| Stage, tables, merge procedure | `sql/snowflake/001_setup.sql`, applied by every sync (safe to re-run) |
+| Reconciliation | `src/flow_pipeline/sync/reconcile.py` (`make reconcile`) |
+| Tests | `tests/test_sync.py` |
+
+Connection settings come from `.env`. The sync signs in with a key pair
+(`SNOWFLAKE_PRIVATE_KEY_PATH`); the private key lives outside the repo. Note
+that `SNOWFLAKE_USER` is the user's **login name**, which for an account
+created through Google sign-in is the email, not the short user name.
+
+### What has been sent: the watermark
+
+`load_date` in Postgres changes only when a row is inserted or its values
+really change (Part 1's upsert makes sure of that). Snowflake's production
+table keeps that `load_date` per row, so:
+
+- **watermark** = `MAX(LOAD_DATE)` in Snowflake's `FLOW_RAW`
+- **export** = Postgres rows with `load_date > watermark − 15 minutes`
+
+The watermark is read from the production table itself rather than kept in a
+separate state table. It moves only when a merge commits, so it can never
+claim something was sent that wasn't.
+
+The 15-minute overlap covers a loader transaction that started before the
+last export but committed after it: its rows carry a `load_date` from when it
+started, just under the watermark. Re-sending a few rows costs nothing,
+because the merge leaves unchanged rows alone. The trade-off: right after a
+burst of loading, every row from the last 15 minutes is re-sent on each sync
+until newer rows arrive. Here that meant one re-run re-sent all 5,761 rows
+(they were all loaded within 15 minutes) and changed none.
+
+### Merge rules (`MERGE_FLOW_RAW`)
+
+1. **Dedupe staging:** one row per natural key (tsp, gas day, cycle,
+   location, direction, capacity type), keeping the highest `LOAD_DATE`, then
+   the most recently staged.
+2. **Update only on a real change:** `ROW_HASH` is a hash of every value
+   column. A production row is updated only when the hash differs.
+   Provenance columns (`scrape_date`, `file_name`) and `load_date` are left
+   out, matching Postgres's own "changed" rule.
+3. **Insert** keys production doesn't have.
+
+Keys match with `EQUAL_NULL`, so a NULL in a key column matches like
+Postgres's `NULLS NOT DISTINCT` index. The merge, the staging cleanup and the
+`SYNC_LOG` row run in one transaction. Snowflake commits DDL implicitly, so
+the procedure builds its temporary snapshot tables before the transaction
+starts.
+
+### Safe to re-run after a failure
+
+| Crash after | State | Next run |
+| --- | --- | --- |
+| export | a local file, nothing in Snowflake | exports again from the same watermark |
+| PUT | file in the stage, not loaded | exports and loads a new batch; the orphan file stays in the stage (cleanup is manual) |
+| COPY | rows in staging, production untouched, watermark unchanged | exports the same rows again; the merge dedupes old and new staging rows together, then removes both batches' files |
+| merge | rolled back as a whole | same as above |
+
+`COPY INTO` uses `ON_ERROR = ABORT_STATEMENT`, so a batch never half-loads,
+and the sync checks that COPY loaded exactly as many rows as were exported.
+One sync should run at a time; a scheduler would hold a lock.
+
+### Reconciliation
+
+`make reconcile` compares, per tsp and gas day, the row count and the totals
+of design, operating, scheduled and available capacity. It also checks that
+Snowflake has no duplicate natural keys and that staging is empty. It prints
+`RECONCILED` (exit 0) or every difference (exit 1).
+
+### How I verified Part 3
+
+All against the live Snowflake trial:
+
+1. **First sync:** 5,761 rows exported and inserted; reconciliation matched on
+   all 6 pipeline/gas-day groups.
+2. **Re-run with no changes:** 0 inserted, 0 updated.
+3. **New data:** a fresh AlaTenn run added 12/17–12/18 and the 12/16 cycles
+   posted since. The sync was stopped on purpose after COPY
+   (`flow-sync --stop-after copy`). Reconciliation then reported the missing
+   days, the 12/16 differences and 6,320 rows waiting in staging. A plain
+   re-run found the leftovers plus a fresh export (12,640 staged), deduped
+   them to 6,320, inserted the 559 new rows, and reconciled.
+4. **Latest version wins:** one Postgres row was changed to +100 and synced
+   with a crash after COPY, then changed to +200 and synced normally. Staging
+   held both versions; production got +200, counted as 1 update. The row was
+   then restored and synced back.
+5. **Stage cleanup:** after a crash and a re-run, no files are left in the
+   stage and staging is empty.
+
+### What happens when a row is deleted in Postgres?
+
+Nothing, today. A deleted row has no `load_date` to export, so Snowflake
+keeps it. The reconciliation would catch it, because counts and totals for
+that gas day no longer match.
+
+How Snowflake should handle it depends on why rows get deleted. Here, rows
+are only deleted to correct mistakes (Part 1 never deletes), so Snowflake
+should delete them too, but in a way the sync can see:
+
+- **Preferred: soft delete in Postgres.** Add `deleted_at` and set it instead
+  of deleting, bumping `load_date`. The row then syncs like any change, and
+  the merge either deletes it in Snowflake or keeps it flagged for audit.
+  Customers' queries filter `deleted_at IS NULL`.
+- **If hard deletes must stay:** a trigger writes the deleted key to a
+  `flow_raw_deletes` table with a timestamp, and the sync sends those keys
+  too. The merge adds `WHEN MATCHED AND s.is_delete THEN DELETE`.
+- **Safety net either way:** a periodic key reconciliation, comparing the set
+  of natural keys per gas day on both sides and removing the extras in
+  Snowflake.
+
+### What would change at 500 million rows?
+
+- **Export:** a single gzip file is too big. Write many files of about
+  100–250 MB compressed in parallel (`COPY ... TO STDOUT` per gas-day range),
+  so `COPY INTO` loads them in parallel. Use an index on `load_date` (already
+  there), and consider partitioning `flow_raw` by gas day.
+- **Capture changes from the log, not a timestamp:** logical replication or
+  Debezium into Kafka/Snowpipe Streaming removes the overlap window and
+  catches deletes for free.
+- **Merge:** cluster `FLOW_RAW` on `EFF_GAS_DAY` (and `TSP`), and limit the
+  merge to the gas days present in the batch, so Snowflake prunes
+  micro-partitions instead of scanning 500M rows. Match keys with `=` (keys
+  are never NULL after validation) so the join can prune; `EQUAL_NULL`
+  prevents that.
+- **Hash:** store `ROW_HASH` so it isn't recomputed for production rows
+  (already done). At this size consider `SHA2` over the 64-bit `HASH` to make
+  collisions negligible.
+- **Reconciliation:** compare per gas day only for recent days on every run,
+  and do the full history weekly. Totals per partition, then drill into a
+  mismatched day by location.
+- **Operations:** a bigger warehouse for the merge, a scheduler with retries
+  and a lock, and alerts on reconciliation failures.
+
+---
+
 ## AI usage
 
 This project was built with Claude Code. The transcripts will go in
@@ -577,6 +733,14 @@ or corrected it:
   even though no value had changed. Comparing yesterday's and today's raw
   files showed only `ObjectID` differed. It's no longer stored, and a test
   covers it. Left in, every row would have re-synced to Snowflake every day.
+- **Snowflake login name.** The first key-pair login failed with "JWT token
+  is invalid". The key fingerprint matched, so the AI looked at who was
+  logging in: accounts created through Google sign-in have a `LOGIN_NAME`
+  (the email) that differs from `NAME`. Using the login name fixed it.
+- **Testing the failure paths for real.** The sync has a `--stop-after`
+  option used only to crash it on purpose after export, PUT or COPY. Running
+  it showed the recovery works, and also that a crashed run's staged file
+  was never removed; the merge now cleans up every batch it covers.
 - **Two AI mistakes in one conversion script.** A too-greedy file-name pattern
   made the first TXT→CSV conversion write nothing. Its "every file matches"
   check still passed, because it compared zero files. Both were caught; the
